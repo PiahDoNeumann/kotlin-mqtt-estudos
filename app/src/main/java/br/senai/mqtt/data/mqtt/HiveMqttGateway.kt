@@ -6,6 +6,8 @@ import com.hivemq.client.mqtt.MqttGlobalPublishFilter
 import com.hivemq.client.mqtt.datatypes.MqttQos
 import com.hivemq.client.mqtt.mqtt3.Mqtt3AsyncClient
 import com.hivemq.client.mqtt.mqtt3.exceptions.Mqtt3ConnAckException
+import com.hivemq.client.mqtt.mqtt3.lifecycle.Mqtt3ClientDisconnectedContext
+import com.hivemq.client.mqtt.mqtt3.message.connect.Mqtt3Connect
 import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAckReturnCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -38,6 +40,17 @@ class HiveMqttGateway
             clientId: String,
         ): ConnectError? {
             val connectedOnce = AtomicBoolean(false)
+            val connectMessage =
+                Mqtt3Connect
+                    .builder()
+                    // Sessão persistente: o broker guarda as mensagens (QoS 1) enquanto o app está offline.
+                    .cleanSession(false)
+                    .simpleAuth()
+                    // CloudAMQP (plano shared): o usuário MQTT é "vhost:usuario".
+                    .username("${params.vhost}:${params.user}")
+                    .password(params.password.toByteArray())
+                    .applySimpleAuth()
+                    .build()
             val newClient =
                 MqttClient
                     .builder()
@@ -55,23 +68,19 @@ class HiveMqttGateway
                         Log.w(TAG, "Desconectado (${context.source})", context.cause)
                         // Com reconexão automática, a primeira tentativa que falha ficaria repetindo para
                         // sempre e o connect() nunca terminaria: cancela e devolve o erro à tela.
-                        if (!connectedOnce.get()) context.reconnector.reconnect(false)
+                        if (!connectedOnce.get()) {
+                            context.reconnector.reconnect(false)
+                        } else {
+                            // A reconexão automática NÃO repete o CONNECT original: sem isto ela vai sem
+                            // usuário/senha (broker recusa) e com sessão limpa (perde assinaturas e fila).
+                            (context as Mqtt3ClientDisconnectedContext).reconnector.connect(connectMessage)
+                        }
                     }.buildAsync()
             newClient.publishes(MqttGlobalPublishFilter.ALL) {
                 _messages.trySend(MqttMessage(it.topic.toString(), String(it.payloadAsBytes)))
             }
             return try {
-                newClient
-                    .connectWith()
-                    // Sessão persistente: o broker guarda as mensagens (QoS 1) enquanto o app está offline.
-                    .cleanSession(false)
-                    .simpleAuth()
-                    // CloudAMQP (plano shared): o usuário MQTT é "vhost:usuario".
-                    .username("${params.vhost}:${params.user}")
-                    .password(params.password.toByteArray())
-                    .applySimpleAuth()
-                    .send()
-                    .await()
+                newClient.connect(connectMessage).await()
                 client = newClient
                 null
             } catch (e: CancellationException) {
