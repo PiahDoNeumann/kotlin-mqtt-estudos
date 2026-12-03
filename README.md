@@ -120,7 +120,8 @@ app/src/main/java/br/senai/mqtt/
 - **Sem reconexão após o sistema matar o serviço.** O serviço não reinicia sozinho nem ao ligar o aparelho; é preciso abrir o app e conectar de novo. Alguns fabricantes (Samsung, Xiaomi) encerram serviços para economizar bateria; nesse caso, desative a otimização de bateria para o app.
 - **Notificação por tópico.** Uma mensagem nova substitui a anterior do mesmo tópico.
 - **Sem R8 no release.**
-- Testado só em emulador (Android 17, API 37); aparelho físico ainda não.
+- Testado em emulador (Android 17, API 37). Em aparelho físico, só conexão e recebimento de mensagens; consumo de bateria e alertas com a tela apagada ainda não foram verificados.
+- Ainda não testado com o Node-RED real.
 
 ## Problemas comuns
 
