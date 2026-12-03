@@ -6,6 +6,8 @@
     <string name="connect_vhost">Vhost</string>
     <string name="connect_user">Usuário</string>
     <string name="connect_password">Senha</string>
+    <string name="password_show">Mostrar senha</string>
+    <string name="password_hide">Ocultar senha</string>
     <string name="connect_submit">Conectar</string>
     <string name="disconnect">Sair</string>
 
