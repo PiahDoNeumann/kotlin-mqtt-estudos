@@ -40,10 +40,26 @@ android {
         buildConfigField("String", "DEFAULT_USER", default("User"))
     }
 
+    // Chave de assinatura vem de variáveis de ambiente (CI); sem elas o release sai sem assinar.
+    val releaseKeystore = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+        }
+        release {
+            signingConfig = signingConfigs.findByName("release")
         }
         // Release sem R8: o cliente HiveMQ/Netty precisa de regras de keep que ainda não validamos.
     }
