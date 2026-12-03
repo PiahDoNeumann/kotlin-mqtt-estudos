@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.senai.mqtt.R
 import br.senai.mqtt.data.alert.AlertRule
 import br.senai.mqtt.data.channel.ReceivedMessage
+import br.senai.mqtt.ui.VersionFooter
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -75,6 +76,7 @@ fun MainContent(
     val tabs = listOf(R.string.tab_channels, R.string.tab_sensors, R.string.tab_messages, R.string.tab_config)
 
     Scaffold(
+        bottomBar = { VersionFooter() },
         topBar = {
             TopAppBar(
                 title = { TitleWithStatus(state.online, state.lastMessageAt) },

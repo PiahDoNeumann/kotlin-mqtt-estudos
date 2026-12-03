@@ -57,4 +57,6 @@
     <string name="alert_summary_below">Alerta: abaixo de %1$s</string>
     <string name="alert_notification_above">%1$s: %2$s (acima de %3$s)</string>
     <string name="alert_notification_below">%1$s: %2$s (abaixo de %3$s)</string>
+
+    <string name="version_footer">Versão %1$s</string>
 </resources>

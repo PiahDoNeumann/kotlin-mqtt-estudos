@@ -34,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.senai.mqtt.R
 import br.senai.mqtt.data.mqtt.ConnectError
+import br.senai.mqtt.ui.VersionFooter
 import br.senai.mqtt.ui.theme.MqttTheme
 
 @Composable
@@ -58,7 +59,7 @@ fun ConnectContent(
     onUserChange: (String) -> Unit,
     onConnect: () -> Unit,
 ) {
-    Scaffold { padding ->
+    Scaffold(bottomBar = { VersionFooter() }) { padding ->
         Column(
             modifier =
                 Modifier
