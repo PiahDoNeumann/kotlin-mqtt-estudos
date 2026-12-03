@@ -33,4 +33,9 @@
     <string name="config_key">Chave</string>
     <string name="config_value">Valor</string>
     <string name="config_empty">Nenhuma configuração salva no broker.</string>
+
+    <string name="update_title">Nova versão disponível</string>
+    <string name="update_message">A versão %1$s está no GitHub. Baixar o APK agora?</string>
+    <string name="update_download">Baixar</string>
+    <string name="update_later">Depois</string>
 </resources>
