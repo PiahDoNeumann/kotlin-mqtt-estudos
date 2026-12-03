@@ -76,8 +76,8 @@ No nó **mqtt out**, configure o broker assim:
 
 | Campo | Valor |
 |---|---|
-| Servidor | o mesmo host do app |
-| Porta | `8883`, com TLS ligado |
+| Servidor | o mesmo host do app, só o host (sem `/vhost` no fim) |
+| Porta | `8883`, com **Usar TLS** marcado e "Verifique o certificado do servidor" ligado |
 | Protocolo | MQTT 3.1.1 |
 | Usuário | `vhost:usuário` (por exemplo `meuvhost:meuusuario`) |
 | QoS | 1 |
@@ -121,7 +121,7 @@ app/src/main/java/br/senai/mqtt/
 - **Notificação por tópico.** Uma mensagem nova substitui a anterior do mesmo tópico.
 - **Sem R8 no release.**
 - Testado em emulador (Android 17, API 37). Em aparelho físico, só conexão e recebimento de mensagens; consumo de bateria e alertas com a tela apagada ainda não foram verificados.
-- Ainda não testado com o Node-RED real.
+- Envio pelo Node-RED até o app: testado e funcionando.
 
 ## Problemas comuns
 
