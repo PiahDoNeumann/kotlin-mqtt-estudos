@@ -24,17 +24,24 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.senai.mqtt.R
+import java.time.DateTimeException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM HH:mm:ss").withZone(ZoneId.systemDefault())
 
-/** ts do payload é epoch em segundos; valores gigantes são tratados como milissegundos. */
-internal fun formatTs(ts: Long): String {
-    val instant = if (ts > MILLIS_THRESHOLD) Instant.ofEpochMilli(ts) else Instant.ofEpochSecond(ts)
-    return TIME_FORMAT.format(instant)
-}
+/**
+ * ts do payload é epoch em segundos; valores gigantes são tratados como milissegundos.
+ * O ts vem do broker (não confiável): fora do alcance de [Instant] mostra o número cru, sem derrubar a tela.
+ */
+internal fun formatTs(ts: Long): String =
+    try {
+        val instant = if (ts > MILLIS_THRESHOLD) Instant.ofEpochMilli(ts) else Instant.ofEpochSecond(ts)
+        TIME_FORMAT.format(instant)
+    } catch (e: DateTimeException) {
+        ts.toString()
+    }
 
 private const val MILLIS_THRESHOLD = 100_000_000_000L
 
