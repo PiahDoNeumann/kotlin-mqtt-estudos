@@ -73,6 +73,7 @@ try {
     [void]$ssl.Read($ack, 0, 4)
     if ($ack[0] -ne 0x20 -or $ack[3] -ne 0) { throw "Broker recusou a conexao (codigo $($ack[3])). Confira usuario e senha." }
 
+    $packetId = 0
     $temp = 25.0
     $umid = 60.0
     for ($i = 1; $i -le $Quantidade; $i++) {
@@ -86,9 +87,20 @@ try {
         )
         foreach ($leitura in $leituras) {
             $json = $leitura | ConvertTo-Json -Compress
-            $payload = (Get-Str $Topico) + [Text.Encoding]::UTF8.GetBytes($json)
-            $packet = Get-Packet 0x30 $payload
+            # QoS 1: o broker confirma (PUBACK) e guarda a mensagem para assinante offline com sessao persistente.
+            $packetId++
+            $payload = (Get-Str $Topico) + [byte[]]@([math]::Floor($packetId / 256), ($packetId % 256)) +
+                [Text.Encoding]::UTF8.GetBytes($json)
+            $packet = Get-Packet 0x32 $payload
             $ssl.Write($packet, 0, $packet.Length)
+            $puback = New-Object byte[] 4
+            $read = 0
+            while ($read -lt 4) {
+                $n = $ssl.Read($puback, $read, 4 - $read)
+                if ($n -eq 0) { throw 'Broker fechou a conexao antes de confirmar a publicacao.' }
+                $read += $n
+            }
+            if ($puback[0] -ne 0x40) { throw 'Resposta inesperada do broker (esperado PUBACK).' }
             Write-Host "$Topico  $json"
         }
         if ($IntervaloMs -gt 0) { Start-Sleep -Milliseconds $IntervaloMs }
