@@ -1,0 +1,4 @@
+<resources>
+    <!-- Tema "de janela" só para o instante antes do Compose desenhar. Sem AppCompat. -->
+    <style name="Theme.MqttSenai" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

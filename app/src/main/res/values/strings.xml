@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">MQTT Senai</string>
+
+    <string name="connect_title">Conectar ao broker</string>
+    <string name="connect_host">Servidor</string>
+    <string name="connect_vhost">Vhost</string>
+    <string name="connect_user">Usuário</string>
+    <string name="connect_password">Senha</string>
+    <string name="connect_submit">Conectar</string>
+    <string name="disconnect">Sair</string>
+
+    <string name="error_empty_fields">Preencha servidor, vhost, usuário e senha.</string>
+    <string name="error_invalid_credentials">Usuário ou senha incorretos.</string>
+    <string name="error_unreachable">Não foi possível conectar. Confira o servidor e sua conexão com a internet.</string>
+    <string name="action_failed">A última ação falhou. Confira a conexão e tente de novo.</string>
+
+    <string name="channel_status">Conexão com o broker</string>
+    <string name="channel_messages">Mensagens recebidas</string>
+    <string name="status_connected">Conectado, recebendo mensagens</string>
+
+    <string name="tab_channels">Canais</string>
+    <string name="tab_messages">Mensagens</string>
+    <string name="tab_config">Configurações</string>
+
+    <string name="channel_hint">Canal (ex.: senai/sensor/#)</string>
+    <string name="subscribe">Assinar</string>
+    <string name="remove">Remover</string>
+    <string name="save">Salvar</string>
+    <string name="channels_empty">Nenhum canal. Assine um tópico para receber mensagens.</string>
+    <string name="messages_empty">Nenhuma mensagem recebida ainda.</string>
+    <string name="leitura_format">sensor %1$s: %2$s</string>
+    <string name="payload_unrecognized">(payload não reconhecido) %1$s</string>
+    <string name="config_key">Chave</string>
+    <string name="config_value">Valor</string>
+    <string name="config_empty">Nenhuma configuração salva no broker.</string>
+</resources>
