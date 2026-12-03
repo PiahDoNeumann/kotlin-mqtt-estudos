@@ -6,6 +6,7 @@ Cliente Android para um broker MQTT (CloudAMQP / LavinMQ). Assina canais, mostra
 
 - **Conexão** por TLS (porta 8883) com servidor, vhost, usuário e senha. A senha fica criptografada com uma chave do Android Keystore.
 - **Canais**: assinar e remover tópicos, com curingas (`senai/#`). A lista é salva e restaurada ao reconectar.
+- **Sensores**: um card por `sensor` com o último valor, a hora (`ts`), um gráfico de linha das últimas 100 leituras e mín/máx. Mensagens que não são o JSON esperado não entram aqui.
 - **Mensagens**: as últimas 1000, da mais nova para a mais antiga, gravadas no aparelho (Room): sobrevivem a "Sair" e a fechar o app. Desinstalar apaga o histórico. Um JSON no formato abaixo aparece como `sensor X: valor`; qualquer outro texto aparece cru.
 - **Configurações**: pares chave/valor guardados no broker como mensagens *retained* em `config/<chave>`. Quem conecta recebe todas ao assinar.
 - **Mensagens offline**: o app usa sessão MQTT persistente. Enquanto ele está fechado ou desconectado, o broker guarda as mensagens dos canais assinados (QoS 1) e as entrega ao reconectar.

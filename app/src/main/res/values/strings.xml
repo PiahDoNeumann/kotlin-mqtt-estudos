@@ -21,6 +21,7 @@
     <string name="status_connected">Conectado, recebendo mensagens</string>
 
     <string name="tab_channels">Canais</string>
+    <string name="tab_sensors">Sensores</string>
     <string name="tab_messages">Mensagens</string>
     <string name="tab_config">Configurações</string>
 
@@ -40,4 +41,6 @@
     <string name="update_message">A versão %1$s está no GitHub. Baixar o APK agora?</string>
     <string name="update_download">Baixar</string>
     <string name="update_later">Depois</string>
+    <string name="sensors_empty">Nenhum sensor ainda. Aparecem quando chegar um JSON com sensor e valor.</string>
+    <string name="sensor_range">mín %1$s · máx %2$s · %3$d leituras</string>
 </resources>
