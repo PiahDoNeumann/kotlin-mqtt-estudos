@@ -2,6 +2,7 @@ package br.senai.mqtt.data.local
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import br.senai.mqtt.data.mqtt.ConnectionParams
@@ -24,6 +25,11 @@ interface ConnectionStore {
 
     /** Identificador MQTT desta instalação: criado na primeira vez e depois sempre o mesmo. */
     suspend fun clientId(): String
+
+    /** true depois de conectar, false depois de "Sair": só reconecta sozinho quem não saiu de propósito. */
+    suspend fun wasSignedIn(): Boolean
+
+    suspend fun setSignedIn(value: Boolean)
 }
 
 /** Host, vhost e usuário em texto; a senha só criptografada. */
@@ -61,7 +67,14 @@ class DataStoreConnectionStore
             return dataStore.edit { it[CLIENT_ID] = it[CLIENT_ID] ?: created }[CLIENT_ID] ?: created
         }
 
+        override suspend fun wasSignedIn(): Boolean = dataStore.data.first()[SIGNED_IN] ?: false
+
+        override suspend fun setSignedIn(value: Boolean) {
+            dataStore.edit { it[SIGNED_IN] = value }
+        }
+
         private companion object {
+            val SIGNED_IN = booleanPreferencesKey("signed_in")
             val CLIENT_ID = stringPreferencesKey("client_id")
             val HOST = stringPreferencesKey("host")
             val VHOST = stringPreferencesKey("vhost")

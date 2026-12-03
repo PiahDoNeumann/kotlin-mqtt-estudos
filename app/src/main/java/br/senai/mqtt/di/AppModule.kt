@@ -5,8 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import br.senai.mqtt.data.local.AlertStore
 import br.senai.mqtt.data.local.ChannelStore
 import br.senai.mqtt.data.local.ConnectionStore
+import br.senai.mqtt.data.local.DataStoreAlertStore
 import br.senai.mqtt.data.local.DataStoreChannelStore
 import br.senai.mqtt.data.local.DataStoreConnectionStore
 import br.senai.mqtt.data.mqtt.HiveMqttGateway
@@ -52,6 +54,9 @@ abstract class BindingsModule {
 
     @Binds
     abstract fun channelStore(impl: DataStoreChannelStore): ChannelStore
+
+    @Binds
+    abstract fun alertStore(impl: DataStoreAlertStore): AlertStore
 
     @Binds
     abstract fun mqttGateway(impl: HiveMqttGateway): MqttGateway

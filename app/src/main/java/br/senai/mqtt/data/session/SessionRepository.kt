@@ -37,7 +37,16 @@ class SessionRepository
         val state: StateFlow<SessionState> = _state.asStateFlow()
 
         init {
-            scope.launch { _state.value = SessionState.Disconnected(store.load()) }
+            scope.launch {
+                val last = store.load()
+                val password = last?.password
+                // Reabre a sessão sozinho se o usuário não tinha saído; falhando, cai na tela de conexão.
+                if (last != null && password != null && store.wasSignedIn()) {
+                    val params = ConnectionParams(last.host, last.vhost, last.user, password)
+                    if (open(params) == null) return@launch
+                }
+                _state.value = SessionState.Disconnected(last)
+            }
         }
 
         /** null = sucesso; a raiz troca de tela sozinha ao ver [SessionState.Connected]. */
@@ -46,14 +55,20 @@ class SessionRepository
             if (clean.host.isEmpty() || clean.vhost.isEmpty() || clean.user.isEmpty() || clean.password.isEmpty()) {
                 return ConnectError.EmptyFields
             }
-            gateway.connect(clean, store.clientId())?.let { return it }
-            store.save(clean)
+            return open(clean)
+        }
+
+        private suspend fun open(params: ConnectionParams): ConnectError? {
+            gateway.connect(params, store.clientId())?.let { return it }
+            store.save(params)
+            store.setSignedIn(true)
             _state.value = SessionState.Connected
             return null
         }
 
         suspend fun disconnect() {
             runCatching { gateway.disconnect() }
+            store.setSignedIn(false)
             _state.value = SessionState.Disconnected(store.load())
         }
     }

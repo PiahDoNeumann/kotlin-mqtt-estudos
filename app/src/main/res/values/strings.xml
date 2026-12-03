@@ -43,4 +43,18 @@
     <string name="update_later">Depois</string>
     <string name="sensors_empty">Nenhum sensor ainda. Aparecem quando chegar um JSON com sensor e valor.</string>
     <string name="sensor_range">mín %1$s · máx %2$s · %3$d leituras</string>
+    <string name="status_online">Conectado</string>
+    <string name="status_offline">Reconectando…</string>
+    <string name="status_last_message">última mensagem %1$s</string>
+
+    <string name="cancel">Cancelar</string>
+    <string name="alert_set">Definir alerta</string>
+    <string name="alert_title">Alerta de %1$s</string>
+    <string name="alert_above">Acima de</string>
+    <string name="alert_below">Abaixo de</string>
+    <string name="alert_limit">Limite</string>
+    <string name="alert_summary_above">Alerta: acima de %1$s</string>
+    <string name="alert_summary_below">Alerta: abaixo de %1$s</string>
+    <string name="alert_notification_above">%1$s: %2$s (acima de %3$s)</string>
+    <string name="alert_notification_below">%1$s: %2$s (abaixo de %3$s)</string>
 </resources>

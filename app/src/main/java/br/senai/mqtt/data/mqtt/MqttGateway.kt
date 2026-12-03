@@ -1,6 +1,7 @@
 package br.senai.mqtt.data.mqtt
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 data class ConnectionParams(
     val host: String,
@@ -20,6 +21,9 @@ enum class ConnectError { EmptyFields, InvalidCredentials, Unreachable }
 interface MqttGateway {
     /** Mensagens recebidas em qualquer assinatura, inclusive as que o broker guardou com o app offline. */
     val messages: Flow<MqttMessage>
+
+    /** true com a conexão aberta; cai para false quando a rede some e volta sozinho na reconexão. */
+    val connected: StateFlow<Boolean>
 
     /**
      * null = conectado. [clientId] fixo por instalação: com ele o broker reconhece o app e entrega

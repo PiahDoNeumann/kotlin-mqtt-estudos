@@ -10,6 +10,7 @@ import br.senai.mqtt.data.mqtt.MqttGateway
 import br.senai.mqtt.data.mqtt.MqttMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,6 +24,7 @@ private class RecordingGateway(
 ) : MqttGateway {
     val clientIds = mutableListOf<String>()
     override val messages: Flow<MqttMessage> = emptyFlow()
+    override val connected = MutableStateFlow(true)
 
     override suspend fun connect(
         params: ConnectionParams,
@@ -47,6 +49,7 @@ private class RecordingGateway(
 
 private class MemoryConnectionStore : ConnectionStore {
     var saved: ConnectionParams? = null
+    var signedIn = false
     private var id: String? = null
     private var created = 0
 
@@ -58,6 +61,12 @@ private class MemoryConnectionStore : ConnectionStore {
     }
 
     override suspend fun clientId(): String = id ?: "android-${++created}".also { id = it }
+
+    override suspend fun wasSignedIn(): Boolean = signedIn
+
+    override suspend fun setSignedIn(value: Boolean) {
+        signedIn = value
+    }
 }
 
 class SessionRepositoryTest {
@@ -112,6 +121,52 @@ class SessionRepositoryTest {
             assertEquals(ConnectError.InvalidCredentials, repository.connect(params))
 
             assertNull(store.saved)
+            assertEquals(SessionState.Disconnected(null), repository.state.value)
+        }
+
+    @Test
+    fun start_reconnectsByItselfWhenUserHadNotSignedOut() =
+        runTest(UnconfinedTestDispatcher()) {
+            val gateway = RecordingGateway()
+            val store = MemoryConnectionStore().apply { saved = ConnectionParams("h", "v", "u", "pw") }
+            store.signedIn = true
+
+            val repository = repository(gateway, store)
+
+            assertEquals(SessionState.Connected, repository.state.value)
+            assertEquals(1, gateway.clientIds.size)
+        }
+
+    @Test
+    fun start_afterSignOut_staysOnConnectScreen() =
+        runTest(UnconfinedTestDispatcher()) {
+            val gateway = RecordingGateway()
+            val store = MemoryConnectionStore().apply { saved = ConnectionParams("h", "v", "u", "pw") }
+            val first = repository(gateway, store)
+            first.connect(params)
+            first.disconnect()
+
+            val restarted = repository(gateway, store)
+
+            assertEquals(SessionState.Disconnected(StoredConnection("host", "vh", "user", "pw")), restarted.state.value)
+            assertEquals(1, gateway.clientIds.size) // só a conexão manual; a reabertura não tentou
+        }
+
+    @Test
+    fun start_whenAutoConnectFails_fallsBackToConnectScreenWithLastValues() =
+        runTest(UnconfinedTestDispatcher()) {
+            val store = MemoryConnectionStore().apply { saved = ConnectionParams("h", "v", "u", "pw") }
+            store.signedIn = true
+
+            val repository = repository(RecordingGateway(ConnectError.Unreachable), store)
+
+            assertEquals(SessionState.Disconnected(StoredConnection("h", "v", "u", "pw")), repository.state.value)
+        }
+
+    @Test
+    fun start_withoutSavedConnection_staysOnConnectScreen() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = repository(RecordingGateway())
             assertEquals(SessionState.Disconnected(null), repository.state.value)
         }
 }

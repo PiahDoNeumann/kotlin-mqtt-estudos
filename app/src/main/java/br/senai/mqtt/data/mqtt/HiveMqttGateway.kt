@@ -10,6 +10,9 @@ import com.hivemq.client.mqtt.mqtt3.message.connect.connack.Mqtt3ConnAckReturnCo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.future.await
 import java.util.concurrent.atomic.AtomicBoolean
@@ -23,6 +26,9 @@ class HiveMqttGateway
         // Sem limite: ao reconectar o broker pode despejar milhares de mensagens guardadas de uma vez.
         private val _messages = Channel<MqttMessage>(Channel.UNLIMITED)
         override val messages: Flow<MqttMessage> = _messages.receiveAsFlow()
+
+        private val _connected = MutableStateFlow(false)
+        override val connected: StateFlow<Boolean> = _connected.asStateFlow()
 
         @Volatile
         private var client: Mqtt3AsyncClient? = null
@@ -41,8 +47,11 @@ class HiveMqttGateway
                     .serverPort(TLS_PORT)
                     .sslWithDefaultConfig()
                     .automaticReconnectWithDefaultConfig()
-                    .addConnectedListener { connectedOnce.set(true) }
-                    .addDisconnectedListener { context ->
+                    .addConnectedListener {
+                        connectedOnce.set(true)
+                        _connected.value = true
+                    }.addDisconnectedListener { context ->
+                        _connected.value = false
                         Log.w(TAG, "Desconectado (${context.source})", context.cause)
                         // Com reconexão automática, a primeira tentativa que falha ficaria repetindo para
                         // sempre e o connect() nunca terminaria: cancela e devolve o erro à tela.

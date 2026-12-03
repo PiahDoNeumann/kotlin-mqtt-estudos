@@ -15,6 +15,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import br.senai.mqtt.MainActivity
 import br.senai.mqtt.R
+import br.senai.mqtt.data.alert.AlertRepository
+import br.senai.mqtt.data.alert.forSensor
+import br.senai.mqtt.data.alert.shouldNotify
 import br.senai.mqtt.data.channel.ChannelRepository
 import br.senai.mqtt.data.channel.ReceivedMessage
 import dagger.hilt.android.AndroidEntryPoint
@@ -33,6 +36,9 @@ import javax.inject.Inject
 class MqttService : Service() {
     @Inject
     lateinit var channels: ChannelRepository
+
+    @Inject
+    lateinit var alerts: AlertRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -84,12 +90,27 @@ class MqttService : Service() {
         ) {
             return
         }
+        val leitura = message.leitura
+        val rules = alerts.rules.value
+        if (!shouldNotify(leitura, rules)) return
         val manager = NotificationManagerCompat.from(this)
         if (!manager.areNotificationsEnabled()) return
+        val rule = leitura?.let { rules.forSensor(it.sensor) }
         val text =
-            message.leitura?.let { getString(R.string.leitura_format, it.sensor, it.valor) } ?: message.payload
-        // Um id por tópico: a mensagem nova substitui a anterior do mesmo canal.
-        manager.notify(message.topic.hashCode(), notification(MESSAGES_CHANNEL, message.topic, text).build())
+            when {
+                leitura != null && rule != null ->
+                    getString(
+                        if (rule.above) R.string.alert_notification_above else R.string.alert_notification_below,
+                        leitura.sensor,
+                        leitura.valor,
+                        rule.limit,
+                    )
+                leitura != null -> getString(R.string.leitura_format, leitura.sensor, leitura.valor)
+                else -> message.payload
+            }
+        // Um id por tópico (e por sensor, se for leitura): a mensagem nova substitui a anterior do mesmo item.
+        val id = if (leitura != null) "${message.topic}/${leitura.sensor}".hashCode() else message.topic.hashCode()
+        manager.notify(id, notification(MESSAGES_CHANNEL, message.topic, text).build())
     }
 
     private fun notification(

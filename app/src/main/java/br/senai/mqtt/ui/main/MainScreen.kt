@@ -1,14 +1,18 @@
 package br.senai.mqtt.ui.main
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -28,12 +32,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.senai.mqtt.R
+import br.senai.mqtt.data.alert.AlertRule
 import br.senai.mqtt.data.channel.ReceivedMessage
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
@@ -44,6 +53,8 @@ fun MainScreen(viewModel: MainViewModel = hiltViewModel()) {
         onRemoveChannel = viewModel::removeChannel,
         onSetConfig = viewModel::setConfig,
         onClearConfig = viewModel::clearConfig,
+        onSetAlert = viewModel::setAlert,
+        onRemoveAlert = viewModel::removeAlert,
         onDisconnect = viewModel::disconnect,
     )
 }
@@ -56,6 +67,8 @@ fun MainContent(
     onRemoveChannel: (String) -> Unit,
     onSetConfig: (String, String) -> Unit,
     onClearConfig: (String) -> Unit,
+    onSetAlert: (AlertRule) -> Unit,
+    onRemoveAlert: (String) -> Unit,
     onDisconnect: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -64,7 +77,7 @@ fun MainContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { TitleWithStatus(state.online, state.lastMessageAt) },
                 actions = { TextButton(onClick = onDisconnect) { Text(stringResource(R.string.disconnect)) } },
             )
         },
@@ -84,13 +97,50 @@ fun MainContent(
             }
             when (tab) {
                 0 -> ChannelsTab(state.channels, onAddChannel, onRemoveChannel)
-                1 -> SensorsTab(remember(state.messages) { sensorSummaries(state.messages) })
+                1 ->
+                    SensorsTab(
+                        sensors = remember(state.messages) { sensorSummaries(state.messages) },
+                        rules = state.alerts,
+                        onSetRule = onSetAlert,
+                        onRemoveRule = onRemoveAlert,
+                    )
                 2 -> MessagesTab(state.messages)
                 else -> ConfigTab(state.config, onSetConfig, onClearConfig)
             }
         }
     }
 }
+
+private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
+
+/** Nome do app com uma linha de estado: ponto verde conectado, âmbar reconectando, e a hora da última mensagem. */
+@Composable
+private fun TitleWithStatus(
+    online: Boolean,
+    lastMessageAt: Long?,
+) {
+    Column {
+        Text(stringResource(R.string.app_name))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .background(if (online) Color(ONLINE_COLOR) else Color(OFFLINE_COLOR), CircleShape),
+            )
+            val status = stringResource(if (online) R.string.status_online else R.string.status_offline)
+            val last =
+                lastMessageAt
+                    ?.let {
+                        " · " +
+                            stringResource(R.string.status_last_message, CLOCK_FORMAT.format(Instant.ofEpochMilli(it)))
+                    }.orEmpty()
+            Text(status + last, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private const val ONLINE_COLOR = 0xFF2E7D32
+private const val OFFLINE_COLOR = 0xFFF9A825
 
 @Composable
 private fun ChannelsTab(

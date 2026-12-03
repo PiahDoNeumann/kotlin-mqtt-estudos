@@ -56,6 +56,14 @@ class ChannelRepository
                 rows.map { ReceivedMessage(it.topic, it.payload, parseLeitura(it.payload)) }
             }
 
+        /** Estado da conexão com o broker, para a barra do app. */
+        val online: StateFlow<Boolean> = gateway.connected
+
+        private val _lastMessageAt = MutableStateFlow<Long?>(null)
+
+        /** Quando chegou a última mensagem (não config) nesta execução do app; null se ainda nenhuma. */
+        val lastMessageAt: StateFlow<Long?> = _lastMessageAt.asStateFlow()
+
         private val _config = MutableStateFlow<Map<String, String>>(emptyMap())
         val config: StateFlow<Map<String, String>> = _config.asStateFlow()
 
@@ -124,6 +132,7 @@ class ChannelRepository
                     messageDao.insert(MessageEntity(topic = message.topic, payload = message.payload))
                     messageDao.trimTo(MAX_MESSAGES)
                 }
+                _lastMessageAt.value = System.currentTimeMillis()
                 _incoming.tryEmit(ReceivedMessage(message.topic, message.payload, parseLeitura(message.payload)))
             }
         }

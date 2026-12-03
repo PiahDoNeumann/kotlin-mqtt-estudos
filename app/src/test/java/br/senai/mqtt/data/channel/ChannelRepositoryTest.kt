@@ -31,6 +31,7 @@ import org.junit.Test
 
 private class FakeGateway : MqttGateway {
     override val messages = MutableSharedFlow<MqttMessage>(extraBufferCapacity = 16)
+    override val connected = MutableStateFlow(true)
     val subscribed = mutableListOf<String>()
     val published = mutableListOf<Triple<String, String, Boolean>>()
     var failing = false
@@ -282,5 +283,28 @@ class ChannelRepositoryTest {
 
             assertEquals(listOf("oi", "de novo"), received.map { it.payload })
             assertEquals(listOf("de novo"), repository.messages.first().map { it.payload })
+        }
+
+    @Test
+    fun lastMessageAt_setByMessagesButNotByConfig() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = repository()
+            assertEquals(null, repository.lastMessageAt.value)
+
+            gateway.messages.emit(MqttMessage("config/modo", "teste"))
+            assertEquals(null, repository.lastMessageAt.value)
+
+            gateway.messages.emit(MqttMessage("senai/a", "oi"))
+            assertTrue(repository.lastMessageAt.value != null)
+        }
+
+    @Test
+    fun online_followsGatewayConnection() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repository = repository()
+            assertTrue(repository.online.value)
+
+            gateway.connected.value = false
+            assertFalse(repository.online.value)
         }
 }

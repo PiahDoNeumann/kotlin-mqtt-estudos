@@ -11,6 +11,9 @@ Cliente Android para um broker MQTT (CloudAMQP / LavinMQ). Assina canais, mostra
 - **Configurações**: pares chave/valor guardados no broker como mensagens *retained* em `config/<chave>`. Quem conecta recebe todas ao assinar.
 - **Mensagens offline**: o app usa sessão MQTT persistente. Enquanto ele está fechado ou desconectado, o broker guarda as mensagens dos canais assinados (QoS 1) e as entrega ao reconectar.
 - **Segundo plano**: um serviço em primeiro plano mantém a conexão aberta e notifica cada mensagem nova quando o app não está visível.
+- **Conexão automática**: ao abrir o app ele reconecta sozinho, a menos que você tenha tocado em "Sair". Se falhar (sem rede, senha trocada), cai na tela de conexão com os campos preenchidos.
+- **Estado da conexão**: a barra do topo mostra um ponto verde com "Conectado" (ou âmbar com "Reconectando…") e a hora da última mensagem recebida desde que o app abriu.
+- **Alertas por sensor**: no card do sensor, "Definir alerta" cria uma regra "acima de" ou "abaixo de" um limite (uma por sensor). Sensor com regra só gera notificação quando a regra dispara, e o valor fica vermelho no card; sensor sem regra continua notificando toda leitura.
 - **Atualização**: ao abrir, o app consulta a última Release do GitHub; se for mais nova que a instalada, mostra um aviso com botão para abrir a página e baixar o APK. Sem internet, nada aparece.
 
 ## Payload esperado
