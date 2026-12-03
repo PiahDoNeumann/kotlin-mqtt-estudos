@@ -132,3 +132,12 @@ app/src/main/java/br/senai/mqtt/
 ## Configurações no broker
 
 `config/<chave>` é uma convenção do app, não um recurso do MQTT. Para apagar uma configuração, o app publica um payload vazio com *retain* no mesmo tópico, e é isso que o botão "Remover" faz.
+
+## Dados de teste
+
+Sem o Node-RED, `scripts/publicar-teste.ps1` publica leituras aleatórias de `temp1` e `umid1` em `senai/teste/a`
+(servidor, vhost e usuário vêm do `local.properties`; a senha vem de `MQTT_SENHA` ou é pedida na hora):
+
+```powershell
+.\scripts\publicar-teste.ps1 -Quantidade 20
+```
