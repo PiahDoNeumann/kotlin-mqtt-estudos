@@ -30,8 +30,8 @@ android {
         applicationId = "br.senai.mqtt"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
 
         // Valores que já vêm preenchidos na tela de conexão (vazios se não configurados).
         fun default(key: String) = "\"${localProperties.getProperty("mqtt.default$key", "")}\""
