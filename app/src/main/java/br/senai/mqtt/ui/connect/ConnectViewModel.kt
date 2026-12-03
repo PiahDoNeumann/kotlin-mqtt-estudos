@@ -22,6 +22,7 @@ data class ConnectUiState(
     val user: String,
     val isLoading: Boolean = false,
     val error: ConnectError? = null,
+    val retrying: Boolean = false,
 )
 
 @HiltViewModel
@@ -44,6 +45,15 @@ class ConnectViewModel
 
         /** TextFieldState é a API de texto exigida pelo OutlinedSecureTextField. */
         val password = TextFieldState(last?.password.orEmpty())
+
+        init {
+            viewModelScope.launch {
+                repository.state.collect { session ->
+                    val retrying = (session as? SessionState.Disconnected)?.retrying == true
+                    _state.update { it.copy(retrying = retrying) }
+                }
+            }
+        }
 
         fun onHostChange(value: String) = _state.update { it.copy(host = value, error = null) }
 

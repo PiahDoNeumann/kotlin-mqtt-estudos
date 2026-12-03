@@ -10,6 +10,7 @@
     <string name="password_hide">Ocultar senha</string>
     <string name="connect_submit">Conectar</string>
     <string name="disconnect">Sair</string>
+    <string name="connect_retrying">Sem conexão. Tentando de novo automaticamente…</string>
 
     <string name="error_empty_fields">Preencha servidor, vhost, usuário e senha.</string>
     <string name="error_invalid_credentials">Usuário ou senha incorretos.</string>

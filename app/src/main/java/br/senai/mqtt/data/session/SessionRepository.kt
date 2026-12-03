@@ -7,19 +7,27 @@ import br.senai.mqtt.data.mqtt.ConnectionParams
 import br.senai.mqtt.data.mqtt.MqttGateway
 import br.senai.mqtt.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
 sealed interface SessionState {
     data object Loading : SessionState
 
-    /** [last]: última conexão bem-sucedida, para preencher a tela. */
+    /**
+     * [last]: última conexão bem-sucedida, para preencher a tela.
+     * [retrying]: a reabertura falhou por falta de rede e continua sendo tentada.
+     */
     data class Disconnected(
         val last: StoredConnection?,
+        val retrying: Boolean = false,
     ) : SessionState
 
     data object Connected : SessionState
@@ -36,16 +44,37 @@ class SessionRepository
         private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
         val state: StateFlow<SessionState> = _state.asStateFlow()
 
+        // Uma conexão por vez: duas com o mesmo clientId se derrubariam no broker.
+        private val mutex = Mutex()
+        private var autoConnect: Job? = null
+
         init {
-            scope.launch {
-                val last = store.load()
-                val password = last?.password
-                // Reabre a sessão sozinho se o usuário não tinha saído; falhando, cai na tela de conexão.
-                if (last != null && password != null && store.wasSignedIn()) {
-                    val params = ConnectionParams(last.host, last.vhost, last.user, password)
-                    if (open(params) == null) return@launch
+            autoConnect =
+                scope.launch {
+                    val last = store.load()
+                    val password = last?.password
+                    // Reabre a sessão sozinho se o usuário não tinha saído.
+                    if (last != null && password != null && store.wasSignedIn()) {
+                        reopen(ConnectionParams(last.host, last.vhost, last.user, password), last)
+                    } else {
+                        _state.value = SessionState.Disconnected(last)
+                    }
                 }
-                _state.value = SessionState.Disconnected(last)
+        }
+
+        /** Sem rede, mostra a tela de conexão e segue tentando; credencial recusada não se repete. */
+        private suspend fun reopen(
+            params: ConnectionParams,
+            last: StoredConnection,
+        ) {
+            var wait = FIRST_RETRY_MS
+            while (true) {
+                val error = mutex.withLock { open(params) } ?: return
+                val retrying = error == ConnectError.Unreachable
+                _state.value = SessionState.Disconnected(last, retrying)
+                if (!retrying) return
+                delay(wait)
+                wait = (wait * 2).coerceAtMost(MAX_RETRY_MS)
             }
         }
 
@@ -55,7 +84,14 @@ class SessionRepository
             if (clean.host.isEmpty() || clean.vhost.isEmpty() || clean.user.isEmpty() || clean.password.isEmpty()) {
                 return ConnectError.EmptyFields
             }
-            return open(clean)
+            return mutex.withLock {
+                // O usuário assumiu: para de tentar sozinho. Com o lock, nenhuma tentativa está no meio.
+                autoConnect?.cancel()
+                // A tentativa automática pode ter conectado enquanto esperávamos.
+                if (_state.value == SessionState.Connected) return@withLock null
+                (_state.value as? SessionState.Disconnected)?.let { _state.value = it.copy(retrying = false) }
+                open(clean)
+            }
         }
 
         private suspend fun open(params: ConnectionParams): ConnectError? {
@@ -70,5 +106,10 @@ class SessionRepository
             runCatching { gateway.disconnect() }
             store.setSignedIn(false)
             _state.value = SessionState.Disconnected(store.load())
+        }
+
+        private companion object {
+            const val FIRST_RETRY_MS = 5_000L
+            const val MAX_RETRY_MS = 60_000L
         }
     }

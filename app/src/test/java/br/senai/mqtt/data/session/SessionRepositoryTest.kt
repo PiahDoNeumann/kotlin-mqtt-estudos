@@ -14,13 +14,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 private class RecordingGateway(
-    private val result: ConnectError? = null,
+    var result: ConnectError? = null,
 ) : MqttGateway {
     val clientIds = mutableListOf<String>()
     override val messages: Flow<MqttMessage> = emptyFlow()
@@ -160,7 +161,10 @@ class SessionRepositoryTest {
 
             val repository = repository(RecordingGateway(ConnectError.Unreachable), store)
 
-            assertEquals(SessionState.Disconnected(StoredConnection("h", "v", "u", "pw")), repository.state.value)
+            assertEquals(
+                SessionState.Disconnected(StoredConnection("h", "v", "u", "pw"), retrying = true),
+                repository.state.value,
+            )
         }
 
     @Test
@@ -168,5 +172,68 @@ class SessionRepositoryTest {
         runTest(UnconfinedTestDispatcher()) {
             val repository = repository(RecordingGateway())
             assertEquals(SessionState.Disconnected(null), repository.state.value)
+        }
+
+    private fun offlineStore() =
+        MemoryConnectionStore().apply {
+            saved = ConnectionParams("h", "v", "u", "pw")
+            signedIn = true
+        }
+
+    @Test
+    fun start_withoutNetwork_connectsWhenItComesBack() =
+        runTest(UnconfinedTestDispatcher()) {
+            val gateway = RecordingGateway(ConnectError.Unreachable)
+            val repository = repository(gateway, offlineStore())
+
+            gateway.result = null
+            advanceTimeBy(5_001)
+
+            assertEquals(SessionState.Connected, repository.state.value)
+            assertEquals(2, gateway.clientIds.size)
+        }
+
+    @Test
+    fun retry_waitsLongerEachTimeUpToOneMinute() =
+        runTest(UnconfinedTestDispatcher()) {
+            val gateway = RecordingGateway(ConnectError.Unreachable)
+            repository(gateway, offlineStore())
+
+            // tentativas em 0, 5, 15, 35, 75, 135 e 195 s
+            advanceTimeBy(195_001)
+
+            assertEquals(7, gateway.clientIds.size)
+        }
+
+    @Test
+    fun retry_stopsWhenBrokerRefusesCredentials() =
+        runTest(UnconfinedTestDispatcher()) {
+            val gateway = RecordingGateway(ConnectError.Unreachable)
+            val repository = repository(gateway, offlineStore())
+
+            gateway.result = ConnectError.InvalidCredentials
+            advanceTimeBy(600_000)
+
+            assertEquals(2, gateway.clientIds.size)
+            assertEquals(
+                SessionState.Disconnected(StoredConnection("h", "v", "u", "pw")),
+                repository.state.value,
+            )
+        }
+
+    @Test
+    fun retry_stopsWhenUserConnectsByHand() =
+        runTest(UnconfinedTestDispatcher()) {
+            val gateway = RecordingGateway(ConnectError.Unreachable)
+            val repository = repository(gateway, offlineStore())
+
+            repository.connect(params)
+            advanceTimeBy(600_000)
+
+            assertEquals(2, gateway.clientIds.size)
+            assertEquals(
+                SessionState.Disconnected(StoredConnection("h", "v", "u", "pw")),
+                repository.state.value,
+            )
         }
 }

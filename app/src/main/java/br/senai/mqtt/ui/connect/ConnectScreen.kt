@@ -124,6 +124,10 @@ fun ConnectContent(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            if (state.retrying) {
+                Text(stringResource(R.string.connect_retrying), style = MaterialTheme.typography.bodyMedium)
+            }
+
             Button(
                 onClick = onConnect,
                 enabled = !state.isLoading,

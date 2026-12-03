@@ -58,11 +58,11 @@ class MqttService : Service() {
         ServiceCompat.startForeground(
             this,
             STATUS_ID,
-            notification(STATUS_CHANNEL, getString(R.string.app_name), getString(R.string.status_connected))
-                .setOngoing(true)
-                .build(),
+            statusNotification(channels.online.value),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
+        // A notificação fixa acompanha a conexão: sem rede ela não pode continuar dizendo "Conectado".
+        scope.launch { channels.online.collect(::updateStatus) }
         scope.launch { channels.incoming.collect(::notify) }
     }
 
@@ -79,6 +79,21 @@ class MqttService : Service() {
         scope.cancel()
         super.onDestroy()
     }
+
+    @SuppressLint("MissingPermission") // areNotificationsEnabled() cobre a permissão do Android 13+.
+    private fun updateStatus(online: Boolean) {
+        val manager = NotificationManagerCompat.from(this)
+        if (manager.areNotificationsEnabled()) manager.notify(STATUS_ID, statusNotification(online))
+    }
+
+    private fun statusNotification(online: Boolean) =
+        notification(
+            STATUS_CHANNEL,
+            getString(R.string.app_name),
+            getString(if (online) R.string.status_connected else R.string.status_offline),
+        ).setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
 
     // Com o app visível a lista já mostra a mensagem: notificar seria ruído.
     @SuppressLint("MissingPermission") // areNotificationsEnabled() cobre a permissão do Android 13+.
